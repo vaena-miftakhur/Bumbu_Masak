@@ -1,0 +1,173 @@
+---
+import WebLayout from "../../layouts/WebLayout.astro";
+
+/* ================= TYPES ================= */
+type Category = {
+  CATEGORY_ID: string;
+  CATEGORY: string;
+};
+
+type Product = {
+  PRODUCT_ID: number;
+  PRODUCT_NAME: string;
+  PRICE: number;
+  CATEGORY_ID: string;
+  IMAGE_URL?: string;
+};
+
+/* ================= CONFIG ================= */
+const API_BASE = "http://localhost:3000";
+const CATEGORIES_API = `${API_BASE}/product_categories`;
+const PRODUCTS_API = `${API_BASE}/products`;
+
+/* ================= QUERY PARAM ================= */
+const url = new URL(Astro.request.url);
+const activeCat = url.searchParams.get("cat") ?? "all";
+
+/* ================= FETCH ================= */
+async function fetchJson<T>(endpoint: string): Promise<T> {
+  const res = await fetch(endpoint);
+  if (!res.ok) throw new Error(`Cannot fetch ${endpoint}`);
+  return res.json();
+}
+
+let categories: Category[] = [];
+let allProducts: Product[] = [];
+let errorMessage = "";
+
+try {
+  [categories, allProducts] = await Promise.all([
+    fetchJson<Category[]>(CATEGORIES_API),
+    fetchJson<Product[]>(PRODUCTS_API),
+  ]);
+} catch (e: any) {
+  errorMessage = e?.message ?? "Gagal mengambil data.";
+}
+
+/* ================= FILTER ================= */
+const products =
+  activeCat === "all"
+    ? allProducts
+    : allProducts.filter(
+        (p) => String(p.CATEGORY_ID) === String(activeCat)
+      );
+
+/* ================= HELPERS ================= */
+const rupiah = (n: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+
+const makeHref = (cat: string) => {
+  const u = new URL(Astro.request.url);
+  u.searchParams.set("cat", cat);
+  return u.pathname + u.search;
+};
+---
+
+<WebLayout title="Katalog Bumbu">
+  <main class="min-h-screen bg-white">
+    <div class="mx-auto max-w-7xl px-6 py-10">
+
+      <!-- TITLE -->
+      <h1 class="mb-10 text-2xl md:text-3xl font-semibold text-[#1F1F1F]">
+        Katalog Bumbu
+      </h1>
+
+      <!-- ERROR -->
+      {errorMessage && (
+        <div class="mb-6 rounded-xl bg-red-100 p-4 text-sm text-red-600">
+          {errorMessage}
+        </div>
+      )}
+
+      <!-- ================= CATEGORY FILTER ================= -->
+      {!errorMessage && (
+        <div class="mb-14 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+          <!-- Semua -->
+          <a
+            href={makeHref("all")}
+            class={`flex h-14 items-center justify-center rounded-full
+              text-base font-semibold transition
+              ${
+                activeCat === "all"
+                  ? "bg-[#D9A14A] text-white"
+                  : "bg-[#F4EDE6] text-[#1F1F1F] hover:bg-[#eadfce]"
+              }`}
+          >
+            Semua
+          </a>
+
+          {categories.map((c) => (
+            <a
+              href={makeHref(String(c.CATEGORY_ID))}
+              class={`flex h-14 items-center justify-center rounded-full
+                text-base font-semibold transition
+                ${
+                  String(activeCat) === String(c.CATEGORY_ID)
+                    ? "bg-[#D9A14A] text-white"
+                    : "bg-[#F4EDE6] text-[#1F1F1F] hover:bg-[#eadfce]"
+                }`}
+            >
+              {c.CATEGORY}
+            </a>
+          ))}
+        </div>
+      )}
+
+      <!-- ================= PRODUCT GRID ================= -->
+      {!errorMessage && (
+        <div class="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-4">
+          {products.map((p) => (
+            <a
+              href={`/products/${p.PRODUCT_ID}`}
+              class="group block rounded-3xl bg-white p-5 shadow-sm
+                     transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
+            >
+              <!-- IMAGE -->
+              <div class="relative aspect-square overflow-hidden rounded-2xl bg-[#F4EDE6] flex items-center justify-center">
+                <img
+                  src={p.IMAGE_URL || `/products/${p.PRODUCT_ID}.jpeg`}
+                  alt={p.PRODUCT_NAME}
+                  class="h-full w-full object-contain p-6 transition-transform duration-300 group-hover:scale-105"
+                  loading="lazy"
+                  onerror="this.src='/products/default.jpeg'"
+                />
+
+                <!-- PLUS BUTTON -->
+                <button
+                  class="absolute bottom-3 right-3 flex h-9 w-9 items-center justify-center
+                         rounded-full bg-white text-orange-500 shadow
+                         transition hover:bg-orange-100"
+                  aria-label="Tambah ke keranjang"
+                >
+                  ＋
+                </button>
+              </div>
+
+              <!-- INFO -->
+              <div class="mt-4 space-y-1">
+                <p class="line-clamp-2 text-sm font-semibold text-[#1F1F1F]">
+                  {p.PRODUCT_NAME}
+                </p>
+                <p class="text-sm font-bold text-orange-500">
+                  {rupiah(Number(p.PRICE))}
+                </p>
+              </div>
+            </a>
+          ))}
+        </div>
+      )}
+
+      <!-- EMPTY -->
+      {!errorMessage && products.length === 0 && (
+        <div class="mt-16 rounded-xl bg-black/5 p-6 text-center text-sm text-gray-600">
+          Produk pada kategori ini belum tersedia.
+        </div>
+      )}
+
+    </div>
+  </main>
+</WebLayout>

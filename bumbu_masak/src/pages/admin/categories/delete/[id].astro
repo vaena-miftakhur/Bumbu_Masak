@@ -1,0 +1,13 @@
+---
+const { id } = Astro.params;
+
+try {
+  await fetch(`http://localhost:3000/product_categories/${id}`, {
+    method: "DELETE",
+  });
+} catch (err) {
+  console.error("Delete gagal", err);
+}
+
+return Astro.redirect("/admin/categories");
+---

@@ -1,0 +1,155 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+const API_BASE = "http://localhost:3000";
+let error = "";
+
+if (Astro.request.method === "POST") {
+  const data = await Astro.request.formData();
+
+  const payload = {
+    CUST_ID: data.get("CUST_ID")?.toString().trim(),
+    CUST_NAME: data.get("CUST_NAME")?.toString().trim(),
+    ADDRESS: data.get("ADDRESS")?.toString().trim(),
+    PLACE_OF_BIRTH: data.get("PLACE_OF_BIRTH")?.toString().trim(),
+    DATE_OF_BIRTH: data.get("DATE_OF_BIRTH"),
+    CONTACT_NUMBER: data.get("CONTACT_NUMBER")?.toString().trim(),
+    EMAIL: data.get("EMAIL")?.toString().trim(),
+    GENDER_ID: data.get("GENDER_ID"),
+  };
+
+  // validasi sederhana
+  if (!payload.CUST_ID || !payload.CUST_NAME || !payload.ADDRESS || !payload.PLACE_OF_BIRTH) {
+    error = "Field wajib belum diisi";
+  } else {
+    const res = await fetch(`${API_BASE}/customers`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      return Astro.redirect("/admin/customers");
+    } else {
+      error = "Customer gagal ditambahkan";
+    }
+  }
+}
+---
+
+<AdminLayout title="Tambah Customer">
+
+  <!-- HEADER -->
+  <div class="mb-8 text-center">
+    <h1 class="text-xl font-semibold">Tambah Customer</h1>
+  </div>
+
+  <!-- ERROR -->
+  {error && (
+    <div class="mx-auto mb-6 max-w-xl rounded-lg bg-red-100 p-4 text-sm text-red-600">
+      {error}
+    </div>
+  )}
+
+  <!-- FORM -->
+  <form
+    method="POST"
+    class="mx-auto max-w-xl space-y-4 rounded-xl bg-white p-6 shadow"
+  >
+    <!-- CUST ID -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Customer ID</label>
+      <input
+        name="CUST_ID"
+        placeholder="Contoh: 24090001"
+        required
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- NAME -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Nama Customer</label>
+      <input
+        name="CUST_NAME"
+        required
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- EMAIL -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Email</label>
+      <input
+        name="EMAIL"
+        type="email"
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- PHONE -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">No. HP</label>
+      <input
+        name="CONTACT_NUMBER"
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- GENDER -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Gender</label>
+      <select name="GENDER_ID" class="w-full rounded border p-2">
+        <option value="">-- Pilih Gender --</option>
+        <option value="L">Laki-laki</option>
+        <option value="P">Perempuan</option>
+      </select>
+    </div>
+
+    <!-- PLACE OF BIRTH -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Tempat Lahir</label>
+      <input
+        name="PLACE_OF_BIRTH"
+        required
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- DATE OF BIRTH -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Tanggal Lahir</label>
+      <input
+        type="date"
+        name="DATE_OF_BIRTH"
+        class="w-full rounded border p-2"
+      />
+    </div>
+
+    <!-- ADDRESS -->
+    <div>
+      <label class="mb-1 block text-sm font-medium">Alamat</label>
+      <textarea
+        name="ADDRESS"
+        required
+        class="w-full rounded border p-2"
+      ></textarea>
+    </div>
+
+    <!-- ACTION -->
+    <div class="flex justify-end gap-2 pt-4">
+      <a
+        href="/admin/customers"
+        class="rounded border px-4 py-2"
+      >
+        Batal
+      </a>
+      <button
+        class="rounded bg-orange-500 px-4 py-2 text-white hover:bg-orange-600"
+      >
+        Simpan
+      </button>
+    </div>
+  </form>
+
+</AdminLayout>

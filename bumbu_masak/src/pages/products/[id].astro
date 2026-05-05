@@ -1,0 +1,98 @@
+---
+export const prerender = false;
+
+import WebLayout from "../../layouts/WebLayout.astro";
+
+const { id } = Astro.params;
+
+// fetch produk
+const res = await fetch(`http://localhost:3000/products/${id}`);
+const product = await res.json();
+
+const productName = product?.PRODUCT_NAME ?? "Nama produk tidak tersedia";
+const price = product?.PRICE ?? 0;
+const imagePath = `/products/${id}.jpeg`;
+
+const rupiah = (n: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+---
+
+<WebLayout title={productName}>
+  <!-- MAIN -->
+  <section class="bg-[#F9F6F1]">
+    <div class="mx-auto max-w-6xl px-6 py-12 grid grid-cols-1 md:grid-cols-2 gap-12">
+
+      <!-- IMAGE -->
+      <div class="relative rounded-3xl bg-white p-8 shadow-sm">
+        <a
+          href="/products"
+          class="absolute top-4 left-4 flex h-10 w-10 items-center justify-center rounded-full bg-white shadow hover:bg-gray-100"
+        >
+          ←
+        </a>
+
+        <div class="aspect-square flex items-center justify-center">
+          <img
+            src={imagePath}
+            alt={productName}
+            class="max-h-full object-contain"
+            onerror="this.src='/products/default.jpeg'"
+          />
+        </div>
+      </div>
+
+      <!-- INFO -->
+      <div class="flex flex-col justify-between">
+        <div>
+          <!-- TITLE -->
+          <h1 class="text-3xl font-bold leading-snug text-gray-900">
+            {productName}
+          </h1>
+
+          <!-- PRICE -->
+          <p class="mt-6 text-3xl font-extrabold text-[#D9A14A]">
+            {rupiah(price)}
+          </p>
+
+        <!-- QTY + CTA (DESKTOP) -->
+        <div class="mt-10 hidden md:flex items-center gap-4">
+          <div class="flex items-center rounded-xl border px-4 py-2">
+            <button class="px-3 text-lg font-semibold">−</button>
+            <span class="mx-4 font-semibold">1</span>
+            <button class="px-3 text-lg font-semibold">+</button>
+          </div>
+
+          <button
+            class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#D9A14A] py-3 text-lg font-semibold text-white hover:bg-[#c8923f]"
+          >
+            🛒 Add to Cart
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM BAR (MOBILE) -->
+  <section class="fixed bottom-0 left-0 right-0 z-30 border-t bg-white md:hidden">
+    <div class="mx-auto flex max-w-6xl items-center gap-4 px-6 py-4">
+      <div class="flex items-center rounded-xl border px-4 py-2">
+        <button class="px-3 text-lg font-semibold">−</button>
+        <span class="mx-4 font-semibold">1</span>
+        <button class="px-3 text-lg font-semibold">+</button>
+      </div>
+
+      <button
+        class="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#D9A14A] py-3 text-base font-semibold text-white hover:bg-[#c8923f]"
+      >
+        🛒 Add to Cart
+      </button>
+    </div>
+  </section>
+
+  <!-- SPACER -->
+  <div class="h-28 md:h-0"></div>
+</WebLayout>

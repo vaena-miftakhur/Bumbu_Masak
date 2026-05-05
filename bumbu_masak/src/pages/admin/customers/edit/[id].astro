@@ -1,0 +1,188 @@
+---
+import AdminLayout from "../../../../layouts/AdminLayout.astro";
+
+const API_BASE = "http://localhost:3000";
+const { id } = Astro.params;
+
+let customer = null;
+let error = "";
+
+/* ================= FETCH CUSTOMER ================= */
+try {
+  const res = await fetch(`${API_BASE}/customers/${id}`);
+  if (!res.ok) throw new Error();
+  customer = await res.json();
+} catch {
+  error = "Customer tidak ditemukan";
+}
+
+/* ================= UPDATE HANDLER ================= */
+if (Astro.request.method === "POST") {
+  const data = await Astro.request.formData();
+
+  const payload = {
+    CUST_NAME: data.get("CUST_NAME")?.toString().trim(),
+    EMAIL: data.get("EMAIL")?.toString().trim(),
+    CONTACT_NUMBER: data.get("CONTACT_NUMBER")?.toString().trim(),
+    GENDER_ID: data.get("GENDER_ID"),
+    PLACE_OF_BIRTH: data.get("PLACE_OF_BIRTH")?.toString().trim(),
+    DATE_OF_BIRTH: data.get("DATE_OF_BIRTH"),
+    ADDRESS: data.get("ADDRESS")?.toString().trim(),
+  };
+
+  // VALIDASI WAJIB (SESUAI DB)
+  if (
+    !payload.CUST_NAME ||
+    !payload.EMAIL ||
+    !payload.CONTACT_NUMBER ||
+    !payload.GENDER_ID ||
+    !payload.PLACE_OF_BIRTH ||
+    !payload.DATE_OF_BIRTH ||
+    !payload.ADDRESS
+  ) {
+    error = "Semua field wajib diisi";
+  } else {
+    const res = await fetch(`${API_BASE}/customers/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+
+    if (res.ok) {
+      return Astro.redirect("/admin/customers");
+    } else {
+      error = "Gagal update customer";
+    }
+  }
+}
+
+/* ================= HELPER ================= */
+const formatDateInput = (date) =>
+  date ? new Date(date).toISOString().split("T")[0] : "";
+---
+
+<AdminLayout title="Edit Customer">
+
+  <!-- HEADER -->
+  <div class="mb-8 text-center">
+    <h1 class="text-xl font-semibold">Edit Customer</h1>
+  </div>
+
+  <!-- ERROR -->
+  {error && (
+    <div class="mx-auto mb-6 max-w-xl rounded-lg bg-red-100 p-4 text-sm text-red-600">
+      {error}
+    </div>
+  )}
+
+  {customer && (
+    <form
+      method="POST"
+      class="mx-auto max-w-xl space-y-4 rounded-xl bg-white p-6 shadow"
+    >
+
+      <!-- CUSTOMER ID -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Customer ID</label>
+        <input
+          value={customer.CUST_ID}
+          disabled
+          class="w-full rounded border bg-gray-100 p-2 text-gray-600"
+        />
+      </div>
+
+      <!-- NAME -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Nama Customer</label>
+        <input
+          name="CUST_NAME"
+          value={customer.CUST_NAME ?? ""}
+          required
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <!-- EMAIL -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Email</label>
+        <input
+          type="email"
+          name="EMAIL"
+          value={customer.EMAIL ?? ""}
+          required
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <!-- PHONE -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">No. HP</label>
+        <input
+          name="CONTACT_NUMBER"
+          value={customer.CONTACT_NUMBER ?? ""}
+          required
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <!-- GENDER -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Gender</label>
+        <select name="GENDER_ID" required class="w-full rounded border p-2">
+          <option value="">-- Pilih Gender --</option>
+          <option value="L" selected={customer.GENDER_ID === "L"}>
+            Laki-laki
+          </option>
+          <option value="P" selected={customer.GENDER_ID === "P"}>
+            Perempuan
+          </option>
+        </select>
+      </div>
+
+      <!-- PLACE OF BIRTH -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Tempat Lahir</label>
+        <input
+          name="PLACE_OF_BIRTH"
+          value={customer.PLACE_OF_BIRTH ?? ""}
+          required
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <!-- DATE OF BIRTH -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Tanggal Lahir</label>
+        <input
+          type="date"
+          name="DATE_OF_BIRTH"
+          value={formatDateInput(customer.DATE_OF_BIRTH)}
+          required
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <!-- ADDRESS -->
+      <div>
+        <label class="mb-1 block text-sm font-medium">Alamat</label>
+        <textarea
+          name="ADDRESS"
+          required
+          class="w-full rounded border p-2"
+        >{customer.ADDRESS ?? ""}</textarea>
+      </div>
+
+      <!-- ACTION -->
+      <div class="flex justify-end gap-2 pt-4">
+        <a href="/admin/customers" class="rounded border px-4 py-2">
+          Batal
+        </a>
+        <button class="rounded bg-orange-500 px-4 py-2 text-white hover:bg-orange-600">
+          Update
+        </button>
+      </div>
+
+    </form>
+  )}
+
+</AdminLayout>

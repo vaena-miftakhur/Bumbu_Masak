@@ -1,0 +1,71 @@
+---
+import "../styles/global.css";
+const { title = "Admin Dashboard" } = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+  </head>
+
+  <body class="bg-gray-100">
+    <!-- GRID UTAMA -->
+    <div class="grid min-h-screen grid-cols-[256px_1fr] grid-rows-[72px_1fr]">
+
+      <!-- SIDEBAR HEADER (LOGO) -->
+      <div class="flex items-center gap-3 border-b border-r bg-white px-6">
+        <img src="/logo.png" alt="BumbuKu" class="h-10 w-10" />
+        <div>
+          <h1 class="font-bold text-orange-500 leading-tight">BumbuKu</h1>
+          <p class="text-xs text-gray-500">Admin Panel</p>
+        </div>
+      </div>
+
+      <!-- HEADER -->
+      <header class="flex items-center justify-between border-b bg-white px-6">
+        <h2 class="text-lg font-semibold">{title}</h2>
+
+        <!-- SEARCH (desktop only) -->
+        <input
+          type="text"
+          placeholder="Search..."
+          class="hidden md:block rounded-lg border px-4 py-2 text-sm"
+        />
+      </header>
+
+      <!-- SIDEBAR NAV -->
+      <aside class="border-r bg-white px-4 py-6">
+        <nav class="space-y-1 text-bold">
+          <a href="/admin" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Dashboard
+          </a>
+          <a href="/admin/categories" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Categories
+          </a>
+          <a href="/admin/products" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Products
+          </a>
+          <a href="/admin/customers" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Customers
+          </a>
+          <a href="/admin/transactions" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Transactions
+          </a>
+          <a href="/admin/reports" class="block rounded-lg px-4 py-2 hover:bg-orange-50">
+            Reports
+          </a>
+        </nav>
+      </aside>
+
+      <!-- CONTENT -->
+      <main class="bg-gray-100 px-8 py-6 overflow-y-auto">
+        <div class="mx-auto max-w-7xl">
+          <slot />
+        </div>
+      </main>
+    </div>
+  </body>
+</html>

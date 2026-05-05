@@ -1,0 +1,148 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+/* ================= TYPES ================= */
+type Customer = {
+  CUST_ID: string;
+  CUST_NAME: string;
+  EMAIL?: string;
+  CONTACT_NUMBER?: string;
+  GENDER_ID?: "L" | "P";
+  DATE_OF_BIRTH?: string;
+  PLACE_OF_BIRTH?: string;
+  ADDRESS?: string;
+};
+
+/* ================= FETCH DATA ================= */
+let customers: Customer[] = [];
+let error = "";
+
+try {
+  const res = await fetch("http://localhost:3000/customers");
+  if (!res.ok) throw new Error("API error");
+  customers = await res.json();
+} catch {
+  error = "Gagal mengambil data customers";
+}
+
+/* ================= HELPERS ================= */
+const formatDate = (date?: string) =>
+  date ? new Date(date).toLocaleDateString("id-ID") : "-";
+---
+
+<AdminLayout title="Customers">
+
+  <!-- HEADER -->
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="text-xl font-semibold">Customers</h1>
+
+    <a
+      href="/admin/customers/create"
+      class="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+    >
+      ➕ Add Customer
+    </a>
+  </div>
+
+  <!-- ERROR -->
+  {error && (
+    <div class="mb-6 rounded-lg bg-red-100 p-4 text-sm text-red-600">
+      {error}
+    </div>
+  )}
+
+  <!-- TABLE -->
+  <div class="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[1200px] text-sm">
+        <thead class="bg-gray-50 text-gray-500">
+          <tr>
+            <th class="px-6 py-4 text-left">ID</th>
+            <th class="px-6 py-4 text-left">Name</th>
+            <th class="px-6 py-4 text-left">Email</th>
+            <th class="px-6 py-4 text-left">Phone</th>
+            <th class="px-6 py-4 text-left">Gender</th>
+            <th class="px-6 py-4 text-left">Birth Date</th>
+            <th class="px-6 py-4 text-left">Place of Birth</th>
+            <th class="px-6 py-4 text-left">Address</th>
+            <th class="px-6 py-4 text-center">Action</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          {customers.map((cust) => (
+            <tr class="hover:bg-gray-50 align-top">
+              <td class="px-6 py-4 font-semibold">
+                {cust.CUST_ID}
+              </td>
+
+              <td class="px-6 py-4">
+                {cust.CUST_NAME || "-"}
+              </td>
+
+              <td class="px-6 py-4">
+                {cust.EMAIL || "-"}
+              </td>
+
+              <td class="px-6 py-4">
+                {cust.CONTACT_NUMBER || "-"}
+              </td>
+
+              <td class="px-6 py-4">
+                {cust.GENDER_ID ? (
+                  <span
+                    class={`rounded-full px-3 py-1 text-xs font-semibold ${
+                      cust.GENDER_ID === "L"
+                        ? "bg-blue-100 text-blue-700"
+                        : "bg-pink-100 text-pink-700"
+                    }`}
+                  >
+                    {cust.GENDER_ID === "L" ? "Laki-laki" : "Perempuan"}
+                  </span>
+                ) : "-"}
+              </td>
+
+              <td class="px-6 py-4">
+                {formatDate(cust.DATE_OF_BIRTH)}
+              </td>
+
+              <td class="px-6 py-4">
+                {cust.PLACE_OF_BIRTH || "-"}
+              </td>
+
+              <td class="px-6 py-4 max-w-[300px] break-words text-gray-700">
+                {cust.ADDRESS || "-"}
+              </td>
+
+              <td class="px-6 py-4 text-center">
+                <div class="flex justify-center gap-2">
+                  <a
+                    href={`/admin/customers/edit/${cust.CUST_ID}`}
+                    class="rounded-lg border px-3 py-1 text-xs hover:bg-gray-100"
+                  >
+                    Edit
+                  </a>
+
+                  <a
+                    href={`/admin/customers/delete/${cust.CUST_ID}`}
+                    class="rounded-lg bg-red-500 px-3 py-1 text-xs text-white hover:bg-red-600"
+                    onclick="return confirm('Yakin ingin menghapus customer ini?')"
+                  >
+                    Delete
+                  </a>
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {customers.length === 0 && !error && (
+      <div class="p-6 text-center text-sm text-gray-500">
+        Tidak ada data customer.
+      </div>
+    )}
+  </div>
+
+</AdminLayout>

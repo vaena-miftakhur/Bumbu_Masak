@@ -1,0 +1,95 @@
+---
+import WebLayout from "../../layouts/WebLayout.astro";
+
+const members = [
+  {
+    name: "Aditya Pratama",
+    nim: "123456",
+    prodi: "Informatika",
+    univ: "Universitas Contoh",
+    desc: "Memiliki minat dalam pengembangan web, UI/UX, serta teknologi backend modern.",
+    statusColor: "bg-green-500",
+    photo: "/biodata/aditya.jpg",
+  },
+  {
+    name: "Siti Aminah",
+    nim: "654321",
+    prodi: "Arsitektur",
+    univ: "Universitas Contoh",
+    desc: "Tertarik pada desain berkelanjutan dan penerapan arsitektur ramah lingkungan.",
+    statusColor: "bg-green-500",
+    photo: "/biodata/siti.jpg",
+  },
+  {
+    name: "Budi Santoso",
+    nim: "112233",
+    prodi: "Ekonomi",
+    univ: "Universitas Contoh",
+    desc: "Memiliki ketertarikan pada analisis ekonomi dan strategi bisnis digital.",
+    statusColor: "bg-yellow-400",
+    photo: "/biodata/budi.jpg",
+  },
+];
+---
+
+<WebLayout title="Biodata Kelompok">
+  <main class="bg-[#FFF7ED] min-h-screen">
+    <div class="mx-auto max-w-7xl px-6 py-14">
+
+      <!-- TITLE -->
+      <div class="text-center">
+        <h1 class="mt-2 text-2xl md:text-3xl font-bold text-gray-900">
+          BIODATA KELOMPOK 
+        </h1>
+      </div>
+
+      <!-- CARDS -->
+      <div class="mt-12 grid gap-12 md:grid-cols-3">
+        {members.map((m) => (
+          <div class="rounded-3xl bg-white p-8 shadow-sm transition hover:-translate-y-2 hover:shadow-xl">
+
+            <!-- FOTO -->
+            <div class="relative mx-auto h-36 w-36">
+              <img
+                src={m.photo}
+                alt={m.name}
+                class="h-full w-full rounded-full object-cover border-4 border-orange-500"
+                onerror="this.src='/biodata/default.jpg'"
+              />
+              <span
+                class={`absolute bottom-2 right-2 h-4 w-4 rounded-full border-2 border-white ${m.statusColor}`}
+              ></span>
+            </div>
+
+            <!-- BIODATA -->
+            <div class="mt-6 text-center">
+              <h2 class="text-lg font-bold text-gray-900">
+                {m.name}
+              </h2>
+
+              <p class="mt-2 text-sm text-gray-700">
+                <span class="font-semibold">NIM:</span> {m.nim}
+              </p>
+              <p class="text-sm text-gray-700">
+                <span class="font-semibold">Program Studi:</span> {m.prodi}
+              </p>
+              <p class="text-sm text-gray-700">
+                <span class="font-semibold">Universitas:</span> {m.univ}
+              </p>
+
+              <!-- DESKRIPSI -->
+              <p class="mt-4 text-sm italic text-gray-500 leading-relaxed">
+                “{m.desc}”
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+
+      <!-- FOOTER TEXT -->
+      <p class="mt-16 text-center text-xs text-gray-400">
+        © 2026 Group Biodata Index · BumbuKu
+      </p>
+    </div>
+  </main>
+</WebLayout>

@@ -1,0 +1,146 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+const API_BASE = "http://localhost:3000";
+
+/* ================= FETCH DATA ================= */
+let products = [];
+let error = "";
+
+try {
+  const res = await fetch(`${API_BASE}/products`);
+  if (!res.ok) throw new Error();
+  products = await res.json();
+} catch {
+  error = "Gagal mengambil data products";
+}
+
+/* ================= HANDLE DELETE ================= */
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const id = formData.get("id");
+
+  try {
+    const res = await fetch(`${API_BASE}/products/${id}`, {
+      method: "DELETE",
+    });
+
+    if (!res.ok) throw new Error();
+
+    return Astro.redirect("/admin/products");
+  } catch {
+    error = "Gagal menghapus produk";
+  }
+}
+
+/* ================= HELPERS ================= */
+const rupiah = (value) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(value);
+---
+
+<AdminLayout title="Products">
+  <!-- HEADER -->
+  <div class="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <h1 class="text-xl font-semibold">Products</h1>
+
+    <a
+      href="/admin/products/create"
+      class="inline-flex items-center gap-2 rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+    >
+      ➕ Add Product
+    </a>
+  </div>
+
+  {error && (
+    <div class="mb-4 rounded bg-red-100 p-3 text-sm text-red-600">
+      {error}
+    </div>
+  )}
+
+  <!-- TABLE -->
+  <div class="overflow-hidden rounded-2xl bg-white shadow-sm">
+    <div class="overflow-x-auto">
+      <table class="w-full min-w-[900px] text-sm">
+        <thead class="bg-gray-50 text-gray-500">
+          <tr>
+            <th class="px-6 py-4 text-left">ID</th>
+            <th class="px-6 py-4 text-left">Product Name</th>
+            <th class="px-6 py-4 text-left">Category</th>
+            <th class="px-6 py-4 text-left">Price</th>
+            <th class="px-6 py-4 text-left">Stock</th>
+            <th class="px-6 py-4 text-center">Action</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          {products.map((product) => (
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4 font-semibold">
+                {product.PRODUCT_ID}
+              </td>
+
+              <td class="px-6 py-4">
+                {product.PRODUCT_NAME}
+              </td>
+
+              <td class="px-6 py-4">
+                {product.CATEGORY_ID}
+              </td>
+
+              <td class="px-6 py-4 font-semibold">
+                {rupiah(product.PRICE)}
+              </td>
+
+              <td class="px-6 py-4">
+                <span
+                  class={`rounded-full px-3 py-1 text-xs font-semibold ${
+                    product.STOCK > 10
+                      ? "bg-green-100 text-green-700"
+                      : "bg-red-100 text-red-600"
+                  }`}
+                >
+                  {product.STOCK}
+                </span>
+              </td>
+
+              <td class="px-6 py-4 text-center">
+                <div class="flex justify-center gap-2">
+
+                  <!-- EDIT -->
+                  <a
+                    href={`/admin/products/edit/${product.PRODUCT_ID}`}
+                    class="rounded-lg border px-3 py-1 text-xs hover:bg-gray-100"
+                  >
+                    Edit
+                  </a>
+
+                  <!-- DELETE -->
+                  <form method="POST" onsubmit="return confirm('Hapus produk ini?')">
+                    <input type="hidden" name="id" value={product.PRODUCT_ID} />
+                    <button
+                      type="submit"
+                      class="rounded-lg bg-red-500 px-3 py-1 text-xs text-white hover:bg-red-600"
+                    >
+                      Delete
+                    </button>
+                  </form>
+
+                </div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {products.length === 0 && !error && (
+      <div class="p-6 text-center text-sm text-gray-500">
+        Tidak ada produk.
+      </div>
+    )}
+  </div>
+</AdminLayout>

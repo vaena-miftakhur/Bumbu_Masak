@@ -1,0 +1,125 @@
+---
+import AdminLayout from "../../../../layouts/AdminLayout.astro";
+
+const API_BASE = "http://localhost:3000";
+const { id } = Astro.params;
+
+let product = null;
+let categories = [];
+let error = "";
+
+/* ================= FETCH DATA ================= */
+try {
+  const [pRes, cRes] = await Promise.all([
+    fetch(`${API_BASE}/products/${id}`),
+    fetch(`${API_BASE}/product_categories`)
+  ]);
+
+  if (!pRes.ok) throw new Error();
+  product = await pRes.json();
+  categories = await cRes.json();
+} catch {
+  error = "Data tidak ditemukan";
+}
+
+/* ================= HANDLE UPDATE ================= */
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+
+  const body = {
+    PRODUCT_NAME: formData.get("PRODUCT_NAME"),
+    CATEGORY_ID: formData.get("CATEGORY_ID"),
+    PRICE: Number(formData.get("PRICE")),
+    STOCK: Number(formData.get("STOCK")),
+  };
+
+  try {
+    const res = await fetch(`${API_BASE}/products/${id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+
+    if (!res.ok) throw new Error();
+
+    return Astro.redirect("/admin/products");
+  } catch {
+    error = "Produk gagal diupdate";
+  }
+}
+---
+
+<AdminLayout title="Edit Product">
+  <h1 class="mb-6 text-xl font-semibold text-center">Edit Product</h1>
+
+  {error && (
+    <div class="mb-4 rounded bg-red-100 p-3 text-sm text-red-600">
+      {error}
+    </div>
+  )}
+
+  {product && (
+    <form method="POST" class="mx-auto max-w-xl space-y-4 rounded-xl bg-white p-6 shadow">
+      
+      <div>
+        <label class="block text-sm font-semibold">Product Name</label>
+        <input
+          name="PRODUCT_NAME"
+          value={product.PRODUCT_NAME}
+          class="w-full rounded border p-2"
+          required
+        />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold">Category</label>
+        <select name="CATEGORY_ID" class="w-full rounded border p-2" required>
+          {categories.map((c) => (
+            <option
+              value={c.CATEGORY_ID}
+              selected={c.CATEGORY_ID === product.CATEGORY_ID}
+            >
+              {c.CATEGORY}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold">Price</label>
+        <input
+          name="PRICE"
+          type="number"
+          value={product.PRICE}
+          class="w-full rounded border p-2"
+          required
+        />
+      </div>
+
+      <div>
+        <label class="block text-sm font-semibold">Stock</label>
+        <input
+          name="STOCK"
+          type="number"
+          value={product.STOCK ?? 0}
+          class="w-full rounded border p-2"
+        />
+      </div>
+
+      <div class="flex justify-end gap-3 pt-4">
+        <a
+          href="/admin/products"
+          class="rounded border px-4 py-2 text-sm"
+        >
+          Cancel
+        </a>
+        <button
+          type="submit"
+          class="rounded bg-orange-500 px-4 py-2 text-sm text-white hover:bg-orange-600"
+        >
+          Update
+        </button>
+      </div>
+    </form>
+  )}
+</AdminLayout>

@@ -1,0 +1,80 @@
+---
+import "../styles/global.css";
+---
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <title>BumbuKu</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Google Font: Rochester -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Rochester&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+
+  <body class="bg-white text-gray-800">
+    <!-- HEADER -->
+    <header class="sticky top-0 z-50 bg-white shadow-sm">
+      <div class="container mx-auto flex items-center justify-between px-6 py-4">
+
+        <!-- LOGO -->
+        <a href="/" class="flex items-center gap-2">
+          <img src="/logo.png" alt="BumbuKu" class="h-16 w-16" />
+          <span class="text-3xl font-['Rochester'] text-amber-700">
+            BumbuKu
+          </span>
+        </a>
+
+        <!-- MENU + CART -->
+        <nav class="flex items-center gap-8">
+          <a
+            href="/"
+            class="text-xl font-semibold text-gray-700 transition hover:text-orange-500"
+          >
+            Home
+          </a>
+
+          <a
+            href="/products"
+            class="text-xl font-semibold text-gray-700 transition hover:text-orange-500"
+          >
+            Products
+          </a>
+
+          <a
+            href="/categories"
+            class="text-xl font-semibold text-gray-700 transition hover:text-orange-500"
+          >
+            Categories
+          </a>
+
+            <!-- Cart -->
+            <a
+              href="/cart"
+              class="flex h-12 w-12 items-center justify-center
+                    rounded-full bg-orange-50 text-2xl
+                    transition hover:bg-orange-100"
+              aria-label="Keranjang">
+              🛒
+            </a>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main >
+      <slot />
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="mt-8 border-t">
+      <div class="container mx-auto px-4 py-6 text-center text-sm text-gray-500">
+        © 2026 BumbuKu. All rights reserved.
+      </div>
+    </footer>
+  </body>
+</html>

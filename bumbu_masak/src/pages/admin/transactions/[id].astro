@@ -1,0 +1,117 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+const { id } = Astro.params;
+const API = "http://localhost:3000";
+
+/* ================= HELPER ================= */
+const rupiah = (value: number | string) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+
+/* ================= FETCH DATA ================= */
+// ORDER
+const orderRes = await fetch(`${API}/orders/${id}`);
+const order = await orderRes.json();
+
+// ORDER DETAILS
+const detailRes = await fetch(`${API}/order_details?order_id=${id}`);
+const detailJson = await detailRes.json();
+const details = Array.isArray(detailJson) ? detailJson : [];
+
+// PRODUCTS
+const productRes = await fetch(`${API}/products`);
+const productJson = await productRes.json();
+const products = Array.isArray(productJson) ? productJson : [];
+
+const getProductName = (productId: number) =>
+  products.find((p) => p.PRODUCT_ID === productId)?.PRODUCT_NAME || "-";
+---
+
+<AdminLayout title={`Order #${id}`}>
+  <div class="space-y-6">
+
+    <!-- BACK -->
+    <a
+      href="/admin/transactions"
+      class="inline-block text-sm text-orange-600 hover:underline"
+    >
+      ← Kembali ke Transactions
+    </a>
+
+    <!-- ORDER INFO -->
+    <div class="rounded-xl bg-white p-6 shadow">
+      <h3 class="mb-4 text-lg font-semibold">
+        Order #{order.ORDER_ID}
+      </h3>
+
+      <div class="grid grid-cols-2 gap-4 text-sm">
+        <div>
+          <p class="text-gray-500">Order Date</p>
+          <p class="font-medium">
+            {new Date(order.ORDER_DATE).toLocaleDateString("id-ID")}
+          </p>
+        </div>
+
+        <div>
+          <p class="text-gray-500">Customer ID</p>
+          <p class="font-medium">{order.CUST_ID}</p>
+        </div>
+
+        <div>
+          <p class="text-gray-500">Total</p>
+          <p class="font-semibold text-orange-600">
+            {rupiah(order.TOTAL)}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ORDER DETAILS -->
+    <div class="rounded-xl bg-white shadow">
+      <div class="border-b px-6 py-4">
+        <h4 class="font-semibold">Order Details</h4>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-sm">
+          <thead class="bg-gray-50 text-gray-600">
+            <tr>
+              <th class="px-6 py-3 text-left">Product</th>
+              <th class="px-6 py-3 text-center">Qty</th>
+              <th class="px-6 py-3 text-right">Price</th>
+              <th class="px-6 py-3 text-right">Subtotal</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y">
+            {details.map((d) => (
+              <tr>
+                <td class="px-6 py-4">
+                  {getProductName(d.PRODUCT_ID)}
+                </td>
+                <td class="px-6 py-4 text-center">{d.QTY}</td>
+                <td class="px-6 py-4 text-right">
+                  {rupiah(d.PRICE)}
+                </td>
+                <td class="px-6 py-4 text-right font-semibold">
+                  {rupiah(d.QTY * d.PRICE)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {details.length === 0 && (
+          <div class="p-6 text-center text-gray-500">
+            Tidak ada detail transaksi.
+          </div>
+        )}
+      </div>
+    </div>
+
+  </div>
+</AdminLayout>

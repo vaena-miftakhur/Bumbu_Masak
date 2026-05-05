@@ -1,0 +1,161 @@
+---
+import AdminLayout from "../../layouts/AdminLayout.astro";
+
+const API = "http://localhost:3000";
+const catRes = await fetch(`${API}/product_categories`);
+const categories = await catRes.json();
+
+
+/* ================= HELPER ================= */
+const rupiah = (value: number | string) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+
+/* ================= FETCH DASHBOARD ================= */
+const dashRes = await fetch(`${API}/dashboard`);
+const dashJson = await dashRes.json();
+
+const dashboard = {
+  totalSales: Number(dashJson?.totalSales || 0),
+  totalCategories: Array.isArray(categories) ? categories.length : 0,
+  totalProducts: Number(dashJson?.totalProducts || 0),
+  totalCustomers: Number(dashJson?.totalCustomers || 0),
+};
+
+/* ================= FETCH RECENT ORDERS ================= */
+const orderRes = await fetch(`${API}/orders`);
+const orderJson = await orderRes.json();
+const orders = Array.isArray(orderJson) ? orderJson : [];
+
+// ambil 5 order terbaru
+const recentOrders = orders.slice(0, 5);
+---
+
+<AdminLayout title="Dashboard Overview">
+
+  <!-- ================= STAT CARDS ================= -->
+  <div class="grid grid-cols-1 gap-6 md:grid-cols-4">
+
+    <!-- TOTAL SALES -->
+    <div class="rounded-xl bg-white p-6 shadow">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500">Total Sales</p>
+        <span class="rounded bg-orange-100 px-2 py-1 text-orange-600">💰</span>
+      </div>
+      <h3 class="mt-4 text-2xl font-bold">
+        {rupiah(dashboard.totalSales)}
+      </h3>
+      <p class="mt-1 text-xs text-gray-400">
+        Akumulasi seluruh transaksi
+      </p>
+    </div>
+
+    <!-- TOTAL CATEGORIES -->
+    <div class="rounded-xl bg-white p-6 shadow">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500">Total Categories</p>
+        <span class="rounded bg-orange-100 px-2 py-1 text-orange-600">📂</span>
+      </div>
+      <h3 class="mt-4 text-2xl font-bold">
+        {dashboard.totalCategories}
+      </h3>
+
+      <p class="mt-1 text-xs text-gray-400">
+        Kategori terdaftar
+      </p>
+    </div>
+
+
+    <!-- ACTIVE PRODUCTS -->
+    <div class="rounded-xl bg-white p-6 shadow">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500">Active Products</p>
+        <span class="rounded bg-orange-100 px-2 py-1 text-orange-600">📦</span>
+      </div>
+      <h3 class="mt-4 text-2xl font-bold">
+        {dashboard.totalProducts}
+      </h3>
+      <p class="mt-1 text-xs text-gray-400">
+        Total produk terdaftar
+      </p>
+    </div>
+
+    <!-- TOTAL CUSTOMERS -->
+    <div class="rounded-xl bg-white p-6 shadow">
+      <div class="flex items-center justify-between">
+        <p class="text-sm text-gray-500">Total Customers</p>
+        <span class="rounded bg-orange-100 px-2 py-1 text-orange-600">👥</span>
+      </div>
+      <h3 class="mt-4 text-2xl font-bold">
+        {dashboard.totalCustomers}
+      </h3>
+      <p class="mt-1 text-xs text-gray-400">
+        Customer terdaftar
+      </p>
+    </div>
+
+  </div>
+
+  <!-- ================= RECENT TRANSACTIONS ================= -->
+  <div class="mt-10 rounded-xl bg-white shadow">
+    <div class="flex items-center justify-between border-b px-6 py-4">
+      <h3 class="font-semibold">Recent Transactions</h3>
+      <a
+        href="/admin/transactions"
+        class="text-sm text-orange-600 hover:underline"
+      >
+        Lihat semua
+      </a>
+    </div>
+
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-600">
+          <tr>
+            <th class="px-6 py-3 text-left">Order ID</th>
+            <th class="px-6 py-3 text-left">Customer ID</th>
+            <th class="px-6 py-3 text-left">Date</th>
+            <th class="px-6 py-3 text-right">Total</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          {recentOrders.map((order) => (
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4 font-semibold text-orange-600">
+                <a
+                  href={`/admin/transactions/${order.ORDER_ID}`}
+                  class="hover:underline"
+                >
+                  #{order.ORDER_ID}
+                </a>
+              </td>
+
+              <td class="px-6 py-4">
+                {order.CUST_ID}
+              </td>
+
+              <td class="px-6 py-4">
+                {new Date(order.ORDER_DATE).toLocaleDateString("id-ID")}
+              </td>
+
+              <td class="px-6 py-4 text-right font-semibold">
+                {rupiah(order.TOTAL)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {recentOrders.length === 0 && (
+      <div class="p-6 text-center text-gray-500">
+        Tidak ada transaksi terbaru.
+      </div>
+    )}
+  </div>
+
+</AdminLayout>

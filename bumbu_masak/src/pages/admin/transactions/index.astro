@@ -1,0 +1,75 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+const API = "http://localhost:3000";
+
+/* ================= HELPER ================= */
+const rupiah = (value: number | string) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(Number(value) || 0);
+
+/* ================= FETCH ORDERS ================= */
+const res = await fetch(`${API}/orders`);
+const json = await res.json();
+const orders = Array.isArray(json) ? json : [];
+---
+
+<AdminLayout title="Transactions">
+  <div class="rounded-xl bg-white shadow">
+
+    <!-- HEADER -->
+    <div class="border-b px-6 py-4">
+      <h3 class="text-lg font-semibold">Order Transactions</h3>
+    </div>
+
+    <!-- TABLE -->
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead class="bg-gray-50 text-gray-600">
+          <tr>
+            <th class="px-6 py-3 text-left">Order ID</th>
+            <th class="px-6 py-3 text-left">Order Date</th>
+            <th class="px-6 py-3 text-left">Customer ID</th>
+            <th class="px-6 py-3 text-right">Total</th>
+          </tr>
+        </thead>
+
+        <tbody class="divide-y">
+          {orders.map((order) => (
+            <tr class="hover:bg-gray-50">
+              <td class="px-6 py-4 font-semibold text-orange-600">
+                <a
+                  href={`/admin/transactions/${order.ORDER_ID}`}
+                  class="hover:underline"
+                >
+                  #{order.ORDER_ID}
+                </a>
+              </td>
+
+              <td class="px-6 py-4">
+                {new Date(order.ORDER_DATE).toLocaleDateString("id-ID")}
+              </td>
+
+              <td class="px-6 py-4">
+                {order.CUST_ID}
+              </td>
+
+              <td class="px-6 py-4 text-right font-semibold">
+                {rupiah(order.TOTAL)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+
+    {orders.length === 0 && (
+      <div class="p-6 text-center text-gray-500">
+        Tidak ada transaksi.
+      </div>
+    )}
+  </div>
+</AdminLayout>

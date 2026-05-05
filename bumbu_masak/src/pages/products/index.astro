@@ -1,0 +1,68 @@
+---
+import WebLayout from "../../layouts/WebLayout.astro";
+
+const resp = await fetch("http://localhost:3000/products");
+const products = await resp.json();
+
+const rupiah = (n: number) =>
+  new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(n);
+---
+
+<WebLayout title="Produk">
+  <main class="min-h-screen bg-white">
+    <div class="mx-auto max-w-7xl px-6 py-10">
+
+    <!-- TITLE -->
+    <h2 class="mb-12 text-3xl font-semibold text-[#1F1F1F]">
+        Semua Produk
+    </h2>
+
+
+    <!-- PRODUCT GRID -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-10 gap-y-14">
+        {products.map((prod: any) => (
+          <a
+            href={`/products/${prod.PRODUCT_ID}`}
+            class="group block rounded-3xl bg-white p-5 shadow-sm transition hover:shadow-lg"
+          >
+            <!-- IMAGE WRAPPER -->
+            <div class="relative mb-4 flex items-center justify-center
+                rounded-3xl bg-[#F4EDE6]
+                aspect-square w-full overflow-hidden">
+            <img
+                src={`/products/${prod.PRODUCT_ID}.jpeg`}
+                alt={prod.PRODUCT_NAME}
+                class="h-full w-full object-contain p-6"
+                loading="lazy"
+                onerror="this.src='/products/default.jpeg'" />
+
+            <!-- BUTTON PLUS -->
+            <button class="absolute bottom-4 right-4
+                flex h-9 w-9 items-center justify-center
+                rounded-full bg-white
+                text-orange-500 shadow
+                hover:bg-orange-100 transition">
+                    +
+            </button>
+        </div>
+
+
+            <!-- INFO -->
+            <h3 class="mb-1 line-clamp-2 text-sm font-semibold text-[#1F1F1F]">
+              {prod.PRODUCT_NAME}
+            </h3>
+
+            <p class="text-sm font-bold text-orange-500">
+              {rupiah(prod.PRICE)}
+            </p>
+          </a>
+        ))}
+      </div>
+
+    </div>
+  </main>
+</WebLayout>

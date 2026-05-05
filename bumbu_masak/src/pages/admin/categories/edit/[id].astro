@@ -1,0 +1,107 @@
+---
+import AdminLayout from "../../../../layouts/AdminLayout.astro";
+
+const { id } = Astro.params;
+
+let category = null;
+let error = "";
+
+/* ================= FETCH CATEGORY ================= */
+async function getCategory() {
+  const res = await fetch(`http://localhost:3000/product_categories/${id}`);
+  if (!res.ok) throw new Error("Kategori tidak ditemukan");
+  return res.json();
+}
+
+/* ================= HANDLE UPDATE ================= */
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  const CATEGORY = formData.get("CATEGORY")?.toString().trim();
+
+  if (!CATEGORY) {
+    error = "Nama kategori wajib diisi";
+  } else {
+    try {
+      const res = await fetch(
+        `http://localhost:3000/product_categories/${id}`,
+        {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ CATEGORY }),
+        }
+      );
+
+      if (!res.ok) throw new Error();
+
+      return Astro.redirect("/admin/categories");
+    } catch {
+      error = "Gagal menyimpan perubahan";
+    }
+  }
+}
+
+/* ================= INIT ================= */
+try {
+  category = await getCategory();
+} catch {
+  error = "Kategori tidak ditemukan";
+}
+---
+
+<AdminLayout title="Edit Category">
+  <div class="mx-auto max-w-xl">
+    <div class="mb-6 flex items-center justify-between">
+      <h1 class="text-center text-xl font-semibold">Edit Category</h1>
+    </div>
+
+    {error && (
+      <div class="mb-4 rounded-lg bg-red-100 p-4 text-sm text-red-600">
+        {error}
+      </div>
+    )}
+
+    {category && (
+      <form method="POST" class="rounded-xl bg-white p-6 shadow-sm">
+
+        <!-- CATEGORY ID -->
+        <div class="mb-4">
+          <label class="mb-1 block text-sm font-medium">Category ID</label>
+          <input
+            value={category.CATEGORY_ID}
+            disabled
+            class="w-full rounded-lg border bg-gray-100 px-4 py-2 text-sm"
+          />
+        </div>
+
+        <!-- CATEGORY NAME -->
+        <div class="mb-6">
+          <label class="mb-1 block text-sm font-medium">Category Name</label>
+          <input
+            name="CATEGORY"
+            value={category.CATEGORY}
+            required
+            class="w-full rounded-lg border px-4 py-2 text-sm
+                   focus:border-orange-400 focus:outline-none"
+          />
+        </div>
+
+        <div class="flex justify-end gap-3">
+          <a
+            href="/admin/categories"
+            class="rounded-lg border px-4 py-2 text-sm hover:bg-gray-100"
+          >
+            Batal
+          </a>
+
+          <button
+            type="submit"
+            class="rounded-lg bg-orange-500 px-4 py-2 text-sm
+                   font-semibold text-white hover:bg-orange-600"
+          >
+            Simpan
+          </button>
+        </div>
+      </form>
+    )}
+  </div>
+</AdminLayout>

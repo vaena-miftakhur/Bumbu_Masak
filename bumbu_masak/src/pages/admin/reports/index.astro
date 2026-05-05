@@ -1,0 +1,448 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+const API = "http://localhost:3000/api/reports";
+
+const fetchData = async (endpoint: string): Promise<any[]> => {
+  try {
+    const res = await fetch(`${API}/${endpoint}`);
+    const data = await res.json();
+    return Array.isArray(data) ? data : [];
+  } catch (err) {
+    console.error("Fetch error:", endpoint, err);
+    return [];
+  }
+};
+
+const [
+  mostBoughtProduct,
+  topCustomerOrders,
+  topCustomerValue,
+  topCustomerItems,
+  top10Products,
+  monthlyProfitProduct,
+  monthlySalesProduct,
+  monthlyOrdersCustomer,
+  monthlyValueCustomer,
+  monthlyServicesCashier
+] = await Promise.all([
+  fetchData("products/most-bought-product"),
+  fetchData("customers/top-orders"),
+  fetchData("customers/top-order-value"),
+  fetchData("customers/top-item-count"),
+  fetchData("products/top-10"),
+  fetchData("customers/monthly-profit"),
+  fetchData("products/monthly-sales"),
+  fetchData("customers/monthly-orders"),
+  fetchData("customers/monthly-order-value"),
+  fetchData("cashiers/monthly-services")
+]);
+
+const monthNumbers = Array.from({ length: 12 }, (_, i) => i + 1);
+
+const monthLabels = [
+  "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+  "Jul", "Agu", "Sep", "Okt", "Nov", "Des"
+];
+
+
+type MonthlyProfitCustomer = {
+  CUST_NAME: string;
+  bulan: number;   // 1–12
+  profit: number;
+};
+
+// grouping data: customer → bulan → profit
+const profitByCustomer: Record<string, Record<number, number>> = {};
+
+if (Array.isArray(monthlyProfitProduct)) {
+  (monthlyProfitProduct as MonthlyProfitCustomer[]).forEach(r => {
+    if (!profitByCustomer[r.CUST_NAME]) {
+      profitByCustomer[r.CUST_NAME] = {};
+    }
+    profitByCustomer[r.CUST_NAME][r.bulan] = r.profit;
+  });
+}
+
+type MonthlySalesProduct = {
+  PRODUCT_NAME: string;
+  bulan: number;
+  total_qty: number;
+};
+
+// grouping data: product → bulan → qty
+const salesByProduct: Record<string, Record<number, number>> = {};
+
+(monthlySalesProduct as MonthlySalesProduct[]).forEach(r => {
+  if (!salesByProduct[r.PRODUCT_NAME]) {
+    salesByProduct[r.PRODUCT_NAME] = {};
+  }
+  salesByProduct[r.PRODUCT_NAME][r.bulan] = r.total_qty;
+});
+
+// grouping: customer → bulan → total_order
+const ordersByCustomer: Record<string, Record<number, number>> = {};
+
+monthlyOrdersCustomer.forEach(r => {
+  if (!ordersByCustomer[r.CUST_NAME]) {
+    ordersByCustomer[r.CUST_NAME] = {};
+  }
+  ordersByCustomer[r.CUST_NAME][r.bulan] = r.total_order;
+});
+
+type MonthlyOrderValueCustomer = {
+  CUST_NAME: string;
+  bulan: number;       // 1–12
+  total_nominal: number;
+};
+
+const orderValueByCustomer: Record<string, Record<number, number>> = {};
+
+(monthlyValueCustomer as MonthlyOrderValueCustomer[]).forEach(r => {
+  if (!orderValueByCustomer[r.CUST_NAME]) {
+    orderValueByCustomer[r.CUST_NAME] = {};
+  }
+  orderValueByCustomer[r.CUST_NAME][r.bulan] = r.total_nominal;
+});
+
+type MonthlyServiceCashier = {
+  kasir: string;
+  bulan: number;       // 1–12
+  total_layanan: number;
+};
+
+const servicesByCashier: Record<string, Record<number, number>> = {};
+
+(monthlyServicesCashier as MonthlyServiceCashier[]).forEach(r => {
+  if (!servicesByCashier[r.kasir]) {
+    servicesByCashier[r.kasir] = {};
+  }
+  servicesByCashier[r.kasir][r.bulan] = r.total_layanan;
+});
+
+---
+
+<AdminLayout title="Reports">
+  <div class="space-y-10">
+
+    <h1 class="text-3xl font-bold text-gray-800">
+      📊 Laporan Penjualan Tahun Sebelumnya
+    </h1>
+
+    <!-- CARD -->
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="font-semibold text-lg mb-4">1. Produk Paling Banyak Dibeli</h2>
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left">Produk</th>
+            <th class="px-3 py-2 text-right">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          {mostBoughtProduct.map(p => (
+            <tr class="border-b">
+              <td class="px-3 py-2">{p.PRODUCT_NAME}</td>
+              <td class="px-3 py-2 text-right font-medium">{p.total_qty}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="font-semibold text-lg mb-2">
+        2. Siapa saja Customer Paling Banyak Order
+      </h2>
+
+      <p class="text-black  mb-4">
+        Total customers dengan order tertinggi:
+        <span class="font-bold">
+          {topCustomerOrders.length}
+        </span>
+      </p>
+
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left">Customers</th>
+            <th class="px-3 py-2 text-right">Total Orders</th>
+          </tr>
+        </thead>
+        <tbody>
+          {topCustomerOrders.map(c => (
+            <tr class="border-b">
+              <td class="px-3 py-2">{c.cust_name}</td>
+              <td class="px-3 py-2 text-right font-medium">
+                {c.total_order}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="font-semibold text-lg mb-2">
+        3. Siapa saja Customer Dengan Nilai Order Terbesar
+      </h2>
+
+      <p class="text-black mb-4">
+        Total customer dengan nilai order terbesar:
+        <span class="font-bold">
+          {topCustomerValue.length}
+        </span>
+      </p>
+
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left">Customers</th>
+            <th class="px-3 py-2 text-right">Total Nominal</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {topCustomerValue.map(c => (
+            <tr class="border-b">
+              <td class="px-3 py-2">{c.cust_name}</td>
+              <td class="px-3 py-2 text-right font-medium text-black">
+                Rp {Number(c.total_nilai_order).toLocaleString("id-ID")}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="font-semibold text-lg mb-2">
+        4. Siapa saja Customer Dengan Item Terbanyak
+      </h2>
+
+      <p class="text-black mb-4">
+        Total customer dengan item terbanyak:
+        <span class="font-bold">
+          {topCustomerItems.length}
+        </span>
+      </p>
+
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left">Customer</th>
+            <th class="px-3 py-2 text-right">Total Item</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          {topCustomerItems.map(c => (
+            <tr class="border-b">
+              <td class="px-3 py-2">{c.CUST_NAME}</td>
+              <td class="px-3 py-2 text-right font-medium">
+                {c.total_items}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6">
+      <h2 class="font-semibold text-lg mb-4">5. 10 Produk Terlaris</h2>
+      <table class="w-full text-sm">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left">Produk</th>
+            <th class="px-3 py-2 text-right">Jumlah</th>
+          </tr>
+        </thead>
+        <tbody>
+          {top10Products.map(p => (
+            <tr class="border-b">
+              <td class="px-3 py-2">{p.PRODUCT_NAME}</td>
+              <td class="px-3 py-2 text-right font-medium">{p.total_qty}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6 overflow-x-auto">
+      <h2 class="font-semibold text-lg mb-4">
+        6. Profit Penjualan Bulanan per Customer Tahun Sebelumnya
+      </h2>
+
+      <table class="w-full text-sm border border-gray-300 border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left sticky left-0 bg-gray-100 border">
+              Customers
+            </th>
+            {monthLabels.map(m => (
+              <th class="px-3 py-2 text-center border">{m}</th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {Object.entries(profitByCustomer).map(([cust, data]) => (
+            <tr>
+              <td class="px-3 py-2 font-medium sticky left-0 bg-white border">
+                {cust}
+              </td>
+
+              {monthLabels.map((_, i) => (
+                <td class="px-3 py-2 text-right bg-white border  whitespace-nowrap">
+                  {`Rp ${Number(data[i + 1] ?? 0).toLocaleString("id-ID")}`}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+
+    <section class="bg-white shadow rounded-lg p-6 overflow-x-auto">
+      <h2 class="font-semibold text-lg mb-4">
+        7. Penjualan Bulanan per Produk Tahun Sebelumnya
+      </h2>
+
+      <table class="w-full text-sm border border-gray-300 border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left sticky left-0 bg-gray-100 border">
+              Produk
+            </th>
+            {monthLabels.map(m => (
+              <th class="px-3 py-2 text-center border">{m}</th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {Object.entries(salesByProduct).map(([product, data]) => (
+            <tr>
+              <td class="px-3 py-2 font-medium sticky left-0 bg-white border">
+                {product}
+              </td>
+
+              {monthLabels.map((_, i) => (
+                <td class="px-3 py-2 text-center border">
+                  {data[i + 1] ?? 0}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+
+    <section class="bg-white shadow rounded-lg p-6 overflow-x-auto">
+      <h2 class="font-semibold text-lg mb-4">
+        8. Order Bulanan per Customer Tahun Sebelumnya
+      </h2>
+
+      <table class="w-full text-sm border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left sticky left-0 bg-gray-100 border">
+              Customer
+            </th>
+            {monthLabels.map(m => (
+              <th class="px-3 py-2 text-center border">{m}</th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {Object.entries(ordersByCustomer).map(([cust, data]) => (
+            <tr class="border-b">
+              <td class="px-3 py-2 font-medium sticky left-0 bg-white border">
+                {cust}
+              </td>
+
+              {monthLabels.map((_, i) => (
+                <td class="px-3 py-2 text-center border">
+                  {data[i + 1] ?? 0}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6 overflow-x-auto">
+      <h2 class="font-semibold text-lg mb-4">
+        9. Nominal Order Bulanan per Customer Tahun Sebelumnya
+      </h2>
+
+      <table class="w-full text-sm border border-gray-300 border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left sticky left-0 bg-gray-100 border">
+              Customer
+            </th>
+            {monthLabels.map(m => (
+              <th class="px-3 py-2 text-center border">{m}</th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {Object.entries(orderValueByCustomer).map(([cust, data]) => (
+            <tr>
+              <td class="px-3 py-2 font-medium sticky left-0 bg-white border">
+                {cust}
+              </td>
+
+              {monthLabels.map((_, i) => (
+                <td class="px-3 py-2 text-right bg-white border  whitespace-nowrap">
+                  {`Rp ${Number(data[i + 1] ?? 0).toLocaleString("id-ID")}`}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+
+    <section class="bg-white shadow rounded-lg p-6 overflow-x-auto">
+      <h2 class="font-semibold text-lg mb-4">
+        10. Layanan Bulanan per Kasir Tahun Sebelumnya
+      </h2>
+
+      <table class="w-full text-sm border border-gray-300 border-collapse">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="px-3 py-2 text-left sticky left-0 bg-gray-100 border">
+              Kasir
+            </th>
+            {monthLabels.map(m => (
+              <th class="px-3 py-2 text-center border">{m}</th>
+            ))}
+          </tr>
+        </thead>
+
+        <tbody>
+          {Object.entries(servicesByCashier).map(([kasir, data]) => (
+            <tr>
+              <td class="px-3 py-2 font-medium sticky left-0 bg-white border">
+                {kasir}
+              </td>
+
+              {monthLabels.map((_, i) => (
+                <td class="px-3 py-2 text-center border">
+                  {data[i + 1] ?? 0}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  </div>
+</AdminLayout>

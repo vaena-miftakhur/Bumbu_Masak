@@ -1,0 +1,158 @@
+---
+import AdminLayout from "../../../layouts/AdminLayout.astro";
+
+/* ================= STATE ================= */
+let errorMessage = "";
+
+/* ================= FETCH CATEGORY (DROPDOWN) ================= */
+let categories = [];
+
+try {
+  const res = await fetch("http://localhost:3000/product_categories");
+  if (!res.ok) throw new Error("Gagal ambil kategori");
+  categories = await res.json();
+} catch {
+  errorMessage = "Gagal mengambil data kategori";
+}
+
+/* ================= HANDLE FORM ================= */
+if (Astro.request.method === "POST") {
+  const formData = await Astro.request.formData();
+  
+  const PRODUCT_NAME = formData.get("PRODUCT_NAME")?.toString().trim();
+  const CATEGORY_ID = formData.get("CATEGORY_ID")?.toString();
+  const PRICE = Number(formData.get("PRICE"));
+  const STOCK = Number(formData.get("STOCK"));
+
+  if (!PRODUCT_NAME || !CATEGORY_ID || !PRICE || !STOCK) {
+    errorMessage = "Semua field wajib diisi.";
+  } else {
+    try {
+      const res = await fetch("http://localhost:3000/products", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          PRODUCT_NAME,
+          CATEGORY_ID,
+          PRICE,
+          STOCK,
+        }),
+      });
+
+      if (!res.ok) throw new Error("Gagal tambah produk");
+
+      return Astro.redirect("/admin/products");
+    } catch {
+      errorMessage = "Produk gagal ditambahkan.";
+    }
+  }
+}
+---
+
+<AdminLayout title="Tambah Produk">
+  <main class="min-h-screen bg-gray-100">
+    <div class="mx-auto max-w-3xl px-6 py-10">
+
+      <!-- HEADER (SAMA DENGAN CREATE / EDIT CATEGORY) -->
+      <div class="mb-10 flex items-center justify-center relative">
+        <h1 class="text-center text-xl font-semibold">
+          Tambah Product
+        </h1>
+      </div>
+
+      <!-- ERROR -->
+      {errorMessage && (
+        <div class="mb-6 rounded-lg bg-red-100 px-4 py-3 text-sm text-red-700">
+          {errorMessage}
+        </div>
+      )}
+
+      <!-- FORM -->
+      <form method="POST" class="rounded-xl bg-white p-8 shadow">
+        <!-- PRODUCT NAME -->
+        <div class="mb-6">
+          <label class="mb-2 block text-sm font-semibold text-gray-700">
+            Product Name
+          </label>
+          <input
+            name="PRODUCT_NAME"
+            placeholder="Contoh: Saus Sambal ABC 135ml"
+            class="w-full rounded-lg border px-4 py-3 text-sm
+                   focus:border-orange-400 focus:outline-none"
+            required
+          />
+        </div>
+
+        <!-- CATEGORY -->
+        <div class="mb-6">
+          <label class="mb-2 block text-sm font-semibold text-gray-700">
+            Category
+          </label>
+          <select
+            name="CATEGORY_ID"
+            class="w-full rounded-lg border px-4 py-3 text-sm
+                   focus:border-orange-400 focus:outline-none"
+            required
+          >
+            <option value="">-- Pilih Kategori --</option>
+            {categories.map((c) => (
+              <option value={c.CATEGORY_ID}>
+                {c.CATEGORY} 
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <!-- PRICE -->
+        <div class="mb-6">
+          <label class="mb-2 block text-sm font-semibold text-gray-700">
+            Price
+          </label>
+          <input
+            type="number"
+            name="PRICE"
+            placeholder="Contoh: 25000"
+            class="w-full rounded-lg border px-4 py-3 text-sm
+                   focus:border-orange-400 focus:outline-none"
+            required
+          />
+        </div>
+
+        <!-- STOCK -->
+        <div class="mb-6">
+          <label class="mb-2 block text-sm font-semibold text-gray-700">
+            Stock
+          </label>
+          <input
+            type="number"
+            name="STOCK"
+            placeholder="Contoh: 100"
+            class="w-full rounded-lg border px-4 py-3 text-sm
+                   focus:border-orange-400 focus:outline-none"
+            required
+          />
+        </div>
+
+        <!-- ACTION -->
+        <div class="flex justify-end gap-4">
+          <a
+            href="/admin/products"
+            class="rounded-lg border px-6 py-2 text-sm font-medium
+                   text-gray-600 hover:bg-gray-100"
+          >
+            Batal
+          </a>
+
+          <button
+            type="submit"
+            class="rounded-lg bg-orange-500 px-6 py-2
+                   text-sm font-semibold text-white hover:bg-orange-600"
+          >
+            Simpan
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </main>
+</AdminLayout>
